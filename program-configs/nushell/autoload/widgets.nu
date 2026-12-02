@@ -50,69 +50,76 @@ module bigolu-widgets {
     $env.config.abbreviations.vw = 'widget variables'
     $env.config.abbreviations.mw = 'widget manpages'
     $env.config.abbreviations.pw = 'widget processes'
+    $env.config.abbreviations.cdh = 'widget cd-history'
   }
 
   # Fuzzy search various collections
   export def widget [] { }
 
-  export def "widget history" [] {
-
-    # Separate entries by nul since they may span multiple lines.
-    with-env { FZF_DEFAULT_COMMAND: 'history | reverse | get command | uniq | str join (char nul)' } {
-      (
-        fzf
-          --prompt 'history: '
-          --no-preview
-          --scheme history
-          --no-hscroll
-          --read0
-          --print0
-      )
+  export def --env "widget cd-history" [] {
+    (
+      tv
+        --input-header 'cd History'
+        --source-command 'zoxide query --list'
+        --preview-command 'ls -la {replace:s/\\/\\/g|replace:s/"/\"/g|replace:s/^|$/"/g} | reject num_links inode accessed created size readonly type'
+    )
+    | if ($in | is-not-empty) {
+      cd $in
     }
+  }
+
+  export def "widget history" [] {
+    (
+      tv
+        --input-header 'Nushell History'
+        # Separate entries by nul since they may span multiple lines.
+        --source-command 'history | reverse | get command | uniq | str join (char nul)'
+        --source-entry-delimiter '\0'
+        --preview-command 'print {replace:s/\\/\\/g|replace:s/"/\"/g|replace:s/^|$/"/g}'
+    )
     | str trim --right --char (char nul)
     | split row (char nul)
-    | str join "\n"
+    | str join (char newline)
     | commandline edit --insert $in
   }
 
   export def "widget variables" [] {
-    let non_env_vars = scope variables
-    | upsert name { str substring 1.. }
-    | each {|var| $"($var.name)\t($var.value)" }
+    do {
+      let env_vars = $env
+      | columns
+      | where $it != config
+      | each {|name| { name: $name, value: ($env | get $name) } }
 
-    let env_vars = $env
-    | columns
-    | where $it != config
-    | each {|name| $"($name)\t($env | get $name)" }
+      let scope_vars = scope variables
+      | upsert name { str substring 1.. }
+      | select name value
 
-    ($non_env_vars ++ $env_vars)
+      $env_vars ++ $scope_vars
+    }
+    | each {|var| $"($var.name)(char tab)($var.value)" }
     | str join (char nul)
     | (
-          fzf
-            --read0
-            --print0
-            --delimiter "\t"
-            --with-nth 1
-            --preview 'echo {2..}'
-            --prompt '$'
-        )
+      tv
+        --input-header 'Nushell Variables'
+        --source-entry-delimiter '\0'
+        --source-display '{split:\t:0}'
+        --preview-command 'print {split:\t:1|replace:s/\\/\\/g|replace:s/"/\"/g|replace:s/^|$/"/g}'
+    )
     | str trim --right --char (char nul)
     | split row (char nul)
-    | each { split row "\t" | first }
+    | each { split row (char tab) | first }
     | str join ' '
     | commandline edit --insert $in
   }
 
   export def "widget directories" [] {
-    with-env { FZF_DEFAULT_COMMAND: 'fd --strip-cwd-prefix --follow --hidden --type directory --type symlink' } {
-      (
-        fzf
-          --prompt './'
-          --preview 'print ($"(ansi light_gray)Directory: " + {}); ls --short-names {}'
-          --preview-window '75%,~1'
-          --keep-right
-      )
-    }
+    (
+      tv
+        --input-header 'Directories'
+        --source-command 'fd --strip-cwd-prefix --follow --hidden --type directory --type symlink'
+        --preview-header 'Directory: {replace:s/\\/\\/g|replace:s/"/\"/g|replace:s/^|$/"/g}'
+        --preview-command 'ls --short-names {replace:s/\\/\\/g|replace:s/"/\"/g|replace:s/^|$/"/g} | reject num_links? inode? accessed? created?'
+    )
     | lines
     | each { to nuon }
     | str join " "
@@ -120,27 +127,41 @@ module bigolu-widgets {
   }
 
   export def "widget files" [] {
-    with-env {
-      FZF_HINTS: 'alt+e: edit in neovim'
-      FZF_DEFAULT_COMMAND: 'fd --strip-cwd-prefix --follow --hidden --type file --type symlink'
-    } {
-      (
-        fzf
-          --prompt './'
-          --preview r#'
-            if (file --brief --mime-type {} | str contains --ignore-case image) {
-                # TODO: timg can detect ghostty outside of fzf, but not in it
-                #
-                # TODO: timg cannot detect the line and column count of the screen in fzf
-                timg -p kitty --center -g ($env.FZF_PREVIEW_COLUMNS + 'x' + $env.FZF_PREVIEW_LINES) {}
-            } else {
-                bat --style='header-filename' --color always --paging=never --terminal-width ($env.FZF_PREVIEW_COLUMNS | into int | $in - 2) {}
-            }
-          '#
-          --preview-window '75%,~1'
-          --bind "alt-e:execute:nvim {1}"
-      )
+
+    # Custom actions can only be defined in file-based channels
+    let cable_dir = (mktemp --directory)
+    {
+      metadata: {name: files}
+      source: {
+        command: 'fd --strip-cwd-prefix --follow --hidden --type file --type symlink'
+      }
+      preview: {
+        command: r#'
+          let command = [
+            [bat --style plain --color always --paging=never]
+            [timg -p kitty --center]
+          ]
+          | get (file --brief --mime-type {replace:s/\\/\\/g|replace:s/"/\"/g|replace:s/^|$/"/g} | str contains --ignore-case image | into int)
+
+          run-external ...$command {replace:s/\\/\\/g|replace:s/"/\"/g|replace:s/^|$/"/g}
+        '#
+      }
+      ui: {
+        input_bar: {header: Files}
+      }
+      keybindings: {'alt-e': 'actions:edit'}
+      actions: {
+        edit: {
+          description: 'Open in editor'
+          mode: fork
+          command: 'nvim {replace:s/\\/\\/g|replace:s/"/\"/g|replace:s/^|$/"/g}'
+        }
+      }
     }
+    | to toml
+    | save ([$cable_dir 'files.toml'] | path join)
+
+    tv --cable-dir $cable_dir files
     | lines
     | each { to nuon }
     | str join " "
@@ -148,22 +169,19 @@ module bigolu-widgets {
   }
 
   export def "widget manpages" [] {
-    let manpage = with-env { FZF_DEFAULT_COMMAND: 'man -k .' } {
-      (
-        fzf
-          --tiebreak 'chunk,begin,end'
-          --prompt 'manpages: '
-          --preview r#'
-            echo {}
-              # SYNC: parse
-              | parse --regex '(?<name>^[^ ]*?)\s*\((?<section>.*?)\)\s+.*'
-              | first
-              | with-env {MANWIDTH: $env.FZF_PREVIEW_COLUMNS} {man $in.section $in.name}
-          '#
-          --preview-window '75%'
-      )
-    }
-    | str trim --right --char "\n"
+    let manpage = (
+      tv
+        --input-header 'Manpages'
+        --source-command 'man -k .'
+        --preview-command r#'
+          let manpage = {replace:s/\\/\\/g|replace:s/"/\"/g|replace:s/^|$/"/g}
+            # SYNC: parse
+            | parse --regex '(?<name>^[^ ]*?)\s*\((?<section>.*?)\)\s+.*'
+            | first
+          man $manpage.section $manpage.name
+        '#
+    )
+    | str trim --right --char (char newline)
     # SYNC: parse
     | parse --regex '(?<name>^[^ ]*?)\s*\((?<section>.*?)\)\s+.*'
     | first
@@ -172,19 +190,17 @@ module bigolu-widgets {
   }
 
   export def "widget grep-all" [] {
-    let grep_command = 'rga --files-with-matches --rga-cache-max-blob-len=10M --'
-
-    with-env { FZF_DEFAULT_COMMAND: 'ignore' } {
-      (
-        fzf
-          --disabled
-          # Use sleep to debounce
-          --bind $"change:first+reload:sleep 100ms; try { ($grep_command) {q} }"
-          --bind $'start:reload:($grep_command) ""'
-          --prompt 'pattern: '
-          --preview 'rga --pretty --context 5 {q} --rga-fzf-path=_{}'
-      )
-    }
+    (
+      tv
+        --input-header 'Text (All)'
+        --ansi
+        --source-command 'rga -Hn --no-heading --rga-cache-max-blob-len=10M "" . e> /dev/null'
+        --source-output '{strip_ansi|split:\::0}'
+        --preview-header '{strip_ansi|split:\::..2}'
+        --preview-command 'bat --number --color=always {strip_ansi|split:\::0|replace:s/\\/\\/g|replace:s/"/\"/g|replace:s/^|$/"/g} --highlight-line {strip_ansi|split:\::1}'
+        --preview-offset '{strip_ansi|split:\::1}'
+        --preview-word-wrap
+    )
     | lines
     | each { to nuon }
     | str join " "
@@ -192,118 +208,45 @@ module bigolu-widgets {
   }
 
   export def "widget processes" [] {
-    let reload_command = 'ps --long | select user_id pid ppid priority start_time command | sort-by start_time | to tsv'
-    let environment_flag = if $nu.os-info.name == linux { 'e' } else { '-E' }
-
-    let preview_command = $"
-      if \(ps | not \($in | any {|row| $row.pid == \(echo {2} | into int) })) {
-        print 'There is no running process with this ID.'
-        exit
-      }
-
-      # TODO: fzf doesn't escape values properly for nu so we wrap it in a raw string
-      print \(\(ansi light_gray) + r#####'{}'##### + \(ansi reset))
-
-      # I concatenate the fzf placeholders with the rest of the grep regex since
-      # fzf substitutions are single quoted and the quotes would mess up the grep
-      # regex.
-      (
-        if $nu.os-info.name == linux {
-          '
-            pstree --hide-threads --long --show-pids --unicode --show-parents --arguments {2} |
-                rg --color always --passthru ("[^└|─]+," + {2} + "( .*|$)")
-          '
-        } else {
-          '
-            pstree -w -g 3 -p {2} |
-                rg --color always --passthru (" 0*" + {2} + " " + {1} + " .*")
-          '
-        }
-      )
-    "
-
-    let trace_command = if $nu.os-info.name == linux {
-      r#'
-        if (ps --long | any {|row| $row.pid == {2} and $row.user_id == 0 }) and not (is-admin) {
-          # This avoids being prompted for my password while strace is running,
-          # since it will be running at the same time as fzf in a pipeline.
-          sudo -v
-
-          sudo strace --summary --absolute-timestamps --attach={2}
-        } else {
-          strace --summary --absolute-timestamps --attach={2}
-        }
-      '#
-    } else {
-      r#'
-        # This avoids being prompted for my password while strace is running,
-        # since it will be running at the same time as fzf in a pipeline.
-        sudo -v
-
-        # TODO: Since dtruss doesn't exit upon receiving SIGPIPE, after I exit the
-        # fzf viewer for the dtruss output, I have to hit ctrl-c again to get dtruss
-        # to exit. I guess this is unavoidable since dtruss is a bash script and bash
-        # is single threaded so it can't handle SIGPIPE until dtrace exits. I'd use
-        # dtrace directly, which does respond to SIGPIPE, but getting it to print
-        # system calls and all their arguments isn't trivial so I'd rather let dtruss
-        # do that.
-        sudo -- dtruss -a -p {2}
-      '#
-    }
-
-    let environment_command = $"
-      if \(ps --long | any {|row| $row.pid == {2} and $row.user_id == 0 }) and not \(is-admin) {
-        sudo ps ($environment_flag) -o command -ww {2}
-      } else {
-        ^ps ($environment_flag) -o command -ww {2}
-      }
-        # TODO: This isn't perfect: if a variable's value
-        # includes something that matches the environment variable name pattern
-        # \([a-zA-Z_]+[a-zA-Z0-9_]*=), it will be considered the start
-        # of a new variable. For this reason we shouldn't change the order of the
-        # variables e.g. sorting
-        | parse --regex '\(?sm)^\(?<name>[A-Z]+)=\(?<value>.*?)\(?=\\n[A-Z]+=|\\z)'
-        | each { $'\($in.name)=│\($in.value)│' }
-        | str join "\n"
-        | less
-    "
-
     let procs = (
-      with-env {
-        FZF_DEFAULT_COMMAND: $reload_command
-        FZF_HINTS: 'ctrl+alt+r: refresh process list\nctrl+alt+o: view process output\nctrl+alt+e: view environment variables (at the time the process was launched)\nctrl+alt+t: trace process system calls'
-      } {
-        (
-          fzf
-            # only search on PID, PPID, and the command
-            --nth '2,3,6..'
-            --bind $'ctrl-alt-r:reload@($reload_command)@+first,ctrl-alt-e:execute@($environment_command)@,ctrl-alt-t:execute@($trace_command) o+e>| fzf --no-sort --no-preview@'
-            --header-lines=1
-            --prompt 'processes: '
-            --preview $preview_command
-            --no-hscroll
-            --preview-window 'nowrap,75%'
-            --delimiter "\t"
-        )
-      }
-        | from tsv --noheaders
-        | rename user_id pid ppid priority start_time command
+      tv
+        --input-header Processes
+        --source-command 'ps --long | each {get user_id pid ppid name command | str join (char tab)} | str join (char newline)'
+        --source-display '{split:\t:1..}'
+        --source-output '{split:\t:0..2}'
+        --preview-header '{split:\t:3}'
+        --preview-command $"
+          let proc = ps --long | where $it.pid == {split:\\t:1}
+          print \($proc | transpose field value | where $it.field != environment)
+          print \($proc.0?.environment? | table --expand)
+
+          (
+            if $nu.os-info.name == linux {
+              '
+                pstree --hide-threads --long --show-pids --unicode --show-parents --arguments {split:\t:1} |
+                    rg --color always --passthru ("[^└|─]+,{split:\t:1}( .*|$)")
+              '
+            } else {
+              '
+                pstree -w -g 3 -p {split:\t:1} |
+                    rg --color always --passthru (" 0*{split:\t:1} {split:\t:0} .*")
+              '
+            }
+          )
+        "
     )
+    | from tsv --noheaders
+    | rename user_id pid
 
     if ($procs | is-empty) {
       return
     }
 
     let signal = (
-      with-env { FZF_DEFAULT_COMMAND: '^kill -l' } {
-        (
-          fzf
-            --header 'Select a signal to send or exit to print the PIDs'
-            --prompt 'signals: '
-            --preview ''
-        )
-      }
-        | str trim --right --char "\n"
+      tv
+        --source-command '^kill -l'
+        --input-header 'Signals (or Exit to Print PIDs)'
+        --hide-preview
     )
 
     if ($signal | is-empty) {
@@ -311,7 +254,7 @@ module bigolu-widgets {
       return
     }
 
-    print $"Sending SIG($signal) to the following processes: ($procs | get command | str join ', ')"
+    print $"Sending SIG($signal) to the following processes: ($procs | get pid | str join ', ')"
     if ($procs | any {|proc| $proc.user_id == 0}) and not (is-admin) {
       sudo kill --signal $signal ...($procs | get pid)
     } else {
@@ -320,36 +263,39 @@ module bigolu-widgets {
   }
 
   export def "widget grep" [] {
-    grep_base 'pattern: ' $"rg --line-number --column --colors=path:none --no-heading --color=always -- {q} ($dir_placeholder)"
-  }
-
-  export def "widget grep-ast" [] {
-    grep_base 'AST pattern: ' $"ast-grep --pattern {q} --json=stream ($dir_placeholder) | from json --objects | each { $\"\($in.file):\($in.range.start.line + 1):\($in.range.start.column + 1):\($in.lines | str replace \"\\n\" '␤')\" } | str join \"\\n\""
+    grep_base 'Text' $"rg --no-heading --line-number '' ($dir_placeholder)"
   }
 
   def grep_base [name: string, grep_command: string] {
     let grep_command = $grep_command | str replace $dir_placeholder '.'
 
-    with-env {
-      FZF_HINTS: 'alt+e: edit in neovim'
-      FZF_DEFAULT_COMMAND: 'ignore'
-    } {
-      (
-        fzf
-          --disabled
-          # We refresh-preview after executing vim in the event that the file gets modified by vim.
-          --bind $"alt-e:execute\(nvim '+call cursor\({2},{3})' {1})+refresh-preview,change:first+reload:sleep 100ms; try { ($grep_command) }"
-          --delimiter ':'
-          --prompt $name
-          --preview-window '+{2}/3,75%,~1'
-          # the minus 2 prevents a weird line wrap issue
-          #
-          # wrap=never is there so the preview window is moved to the current line
-          --preview r#'bat --style=header-filename --color always --wrap=never --paging=never --terminal-width (($env.FZF_PREVIEW_COLUMNS | into int) - 2) {1} --highlight-line {2}'#
-      )
+    # Custom actions can only be defined in file-based channels
+    let cable_dir = (mktemp --directory)
+    {
+      metadata: {name: text}
+      source: {command: $grep_command, ansi: true, output: '{strip_ansi|split:\::0}'}
+      preview: {
+        command: 'bat --number --color=always {strip_ansi|split:\::0|replace:s/\\/\\/g|replace:s/"/\"/g|replace:s/^|$/"/g} --highlight-line {strip_ansi|split:\::1}'
+        offset: '{strip_ansi|split:\::1}'
+      }
+      ui: {
+        input_bar: {header: $name}
+        preview_panel: {header: '{strip_ansi|split:\::..2}', word_wrap: true}
+      }
+      keybindings: {'alt-e': 'actions:edit'}
+      actions: {
+        edit: {
+          description: 'Open in editor'
+          mode: fork
+          command: 'nvim +{strip_ansi|split:\::1} {strip_ansi|split:\::0}'
+        }
+      }
     }
+    | to toml
+    | save ([$cable_dir 'text.toml'] | path join)
+
+    tv --cable-dir $cable_dir text
     | lines
-    | each { split row ":" | first }
     | each { to nuon }
     | str join " "
     | commandline edit --insert $in

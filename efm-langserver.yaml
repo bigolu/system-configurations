@@ -5,7 +5,7 @@ version: 2
 lint-debounce: 200ms
 
 tools:
-  prettier: &prettier
+  oxfmt: &oxfmt
     format-stdin: true
     format-command: |
       # The outer and inner case statements represent include and exclude globs
@@ -13,11 +13,11 @@ tools:
       case ${INPUT} in
         *)
           case ${INPUT} in
-            */npins/* | */.vscode/*.json)
+            */npins/*)
               cat
               ;;
             *)
-              prettier --stdin-filepath ${INPUT}
+              oxfmt --stdin-filepath ${INPUT}
               ;;
           esac
           ;;
@@ -137,11 +137,11 @@ tools:
 
 languages:
   json:
-    - <<: *prettier
+    - <<: *oxfmt
   jsonc:
-    - <<: *prettier
+    - <<: *oxfmt
   yaml:
-    - <<: *prettier
+    - <<: *oxfmt
   nix:
     - <<: *nixfmt
     - <<: *statix

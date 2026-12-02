@@ -8,7 +8,6 @@ module bigolu-misc {
   export alias pbpaste = clip paste52
   export alias pbcopy = clip copy52
   export alias cd = __zoxide_z
-  export alias cdh = __zoxide_zi
 
   export-env {
     path add ~/.local/bin
@@ -28,9 +27,8 @@ module bigolu-misc {
     $env.config.table.missing_value_symbol = "—"
     $env.config.completions.persistent_menus = true
     $env.MANOPT = --no-hyphenation
-    $env.FZF_DEFAULT_OPTS_FILE = $env.XDG_CONFIG_HOME? | default $"($env.HOME)/.config" | $"($in)/fzf/default-opts.txt"
-    $env.FZF_DEFAULT_OPTS = $env.XDG_DATA_HOME? | default $"($env.HOME)/.local/share" | $"--history=($in)/fzf/history.txt"
     $env.RIPGREP_CONFIG_PATH = $env.XDG_CONFIG_HOME? | default $"($env.HOME)/.config" | $"($in)/ripgrep/ripgreprc"
+    $env.config.auto_pairs.enable = true
 
     $env.config.keybindings ++= [
       {
@@ -99,7 +97,7 @@ module bigolu-misc {
 
     $env.config.completions.external.completer = {|buffer|
       fish --command 'complete --do-complete $argv' $buffer
-      | from tsv --flexible --noheaders --no-infer
+      | from tsv --flexible --noheaders
       | rename value description
       | update value {|row|
         let value = $row.value
@@ -139,9 +137,6 @@ module bigolu-misc {
     # Don't add the name of the virtual environment to my prompt. This way, I can add it
     # myself using the same formatting as the rest of my prompt.
     $env.VIRTUAL_ENV_DISABLE_PROMPT = 1
-
-    # zoxide
-    $env._ZO_FZF_OPTS = $"($env.FZF_DEFAULT_OPTS) --preview 'ls {2}' --keep-right --tiebreak index"
   }
 
   # Choose job to unfreeze interactively if multiple exist
@@ -174,6 +169,10 @@ module bigolu-misc {
       %ls --all --long
     }
     | reject num_links inode accessed created
+    | sort-by --custom {|a, b|
+      let tweak = {|s| $s | get name | path basename | str trim --char '.' --left | str lowercase}
+      (do $tweak $a) < (do $tweak $b)
+    }
   }
 
   @complete external
@@ -185,13 +184,7 @@ module bigolu-misc {
 
   @complete external
   export def --wrapped , [...rest: string] {
-    with-env {
-      # `--with-nth` removes the '.out' extension from the entries.
-      FZF_DEFAULT_OPTS: $"($env.FZF_DEFAULT_OPTS) --separator '' --height 10 --margin 0,2,0,2 --preview-window right,75%,border-left --preview 'nix-search --details --max-results 1 --name \(echo {} | str substring ..-5)' --delimiter '.out' --with-nth '{1}'"
-      COMMA_PICKER: 'fzf'
-    } {
-      ^, --cache-level 0 ...$rest
-    }
+    with-env { COMMA_PICKER: 'comma-picker' } { ^, --cache-level 0 ...$rest }
   }
 
   export def touchx [name: path] {

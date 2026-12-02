@@ -89,14 +89,7 @@
     },
     "CustomAdapterConfig": {
       "type": "object",
-      "required": [
-        "args",
-        "binary",
-        "description",
-        "extensions",
-        "name",
-        "version"
-      ],
+      "required": ["args", "binary", "description", "extensions", "name", "version"],
       "properties": {
         "name": {
           "description": "the unique identifier and name of this adapter. Must only include a-z, 0-9, _",

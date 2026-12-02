@@ -57,13 +57,11 @@
       ];
     in
     {
-      systemd.tmpfiles.settings."10-non-nixos-gpu"."/etc/apt/apt.conf.d/99non-nixos-gpu" = {
-        "f+" = {
-          mode = "0644";
-          user = "root";
-          group = "root";
-          argument = ''DPkg::Post-Invoke {"${exe}";};'';
-        };
+      systemd.tmpfiles.settings."10-non-nixos-gpu"."/etc/apt/apt.conf.d/99non-nixos-gpu"."f+" = {
+        mode = "0644";
+        user = "root";
+        group = "root";
+        argument = ''DPkg::Post-Invoke {"${exe}";};'';
       };
     };
 }

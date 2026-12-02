@@ -10,9 +10,7 @@
       "version": 1,
       "description": "Uses adaption of xlsx2csv (the Python package) to convert XLSX from STDIN to CSV files",
       "extensions": ["xlsx"],
-      "mimetypes": [
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-      ],
+      "mimetypes": ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
       "binary": "xlsx2csv",
       "args": ["--all", "-"],
       "disabled_by_default": false,

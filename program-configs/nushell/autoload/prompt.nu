@@ -1,11 +1,11 @@
-$env.PROMPT_COMMAND_RIGHT = ''
-$env.TRANSIENT_PROMPT_INDICATOR = ''
+$env.config.prompt.right = ''
+$env.config.prompt.transient.indicator = ''
 
-$env.TRANSIENT_PROMPT_COMMAND = {
+$env.config.prompt.transient.left = {
   $"\n(ansi light_gray_reverse) (date now | format date '%r') (ansi reset) "
 }
 
-$env.PROMPT_COMMAND = {
+$env.config.prompt.left = {
   let last_exit_code = $env.LAST_EXIT_CODE
 
   # The max number of screen columns a context can use and still fit on one
@@ -28,7 +28,7 @@ $env.PROMPT_COMMAND = {
   def main [] {
     if $async_prompt_var not-in $env {
       job spawn --auto-kill --description $job_ignore_label {
-        with-env { $async_prompt_var: true } { do $env.PROMPT_COMMAND }
+        with-env { $async_prompt_var: true } { do $env.config.prompt.left }
         | commandline set-prompt
       }
     }

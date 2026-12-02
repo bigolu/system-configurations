@@ -30,7 +30,7 @@ let
 
         # Required
         home = {
-          stateVersion = "23.11";
+          stateVersion = "26.11";
           username = "not-applicable";
           homeDirectory = "/not-applicable";
         };

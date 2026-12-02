@@ -1,4 +1,4 @@
-amends "package://github.com/jdx/hk/releases/download/v2.0.1/hk@2.0.1#/Config.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.13.0/hk@2.13.0#/Config.pkl"
 
 exclude =
   List(
@@ -126,14 +126,11 @@ hooks = new Mapping<String, Hook> {
             glob = "**/*.toml"
             fix = nu("tombi format --quiet ...$files")
           }
-          // This also acts a syntax checker for these file types since prettier will
+          // This also acts a syntax checker for these file types since it will
           // fail if the files aren't syntactically correct.
-          ["prettier"] = new Step {
+          ["oxfmt"] = new Step {
             glob = "**/*.{json,jsonc,yaml}"
-            fix =
-              nu(
-                #" prettier --cache --cache-location $"($env.PRJ_DATA_DIR)/prettier-cache" --cache-strategy metadata --list-different --write ...$files "#,
-              )
+            fix = nu("oxfmt ...$files")
           }
           ["nixfmt"] = new Step {
             glob = "**/*.nix"

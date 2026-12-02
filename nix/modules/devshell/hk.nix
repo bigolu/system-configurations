@@ -23,8 +23,8 @@
       nixfmt
       nixpkgs-lint-community
       nufmt
+      oxfmt
       pkl
-      prettier
       renovate
       rumdl
       statix

@@ -58,7 +58,7 @@ in
       ];
 
       home = {
-        stateVersion = "23.11";
+        stateVersion = "26.11";
         backupFileExtension = "home-manager-backup";
         overwriteBackup = true;
       };

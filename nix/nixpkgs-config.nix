@@ -116,24 +116,6 @@ let
           '';
         };
 
-      speakerctl = final.writeShellApplication rec {
-        name = "speakerctl";
-        runtimeInputs = with final; [
-          bash
-          python3Packages.python-kasa
-          coreutils
-        ];
-        meta.mainProgram = name;
-        text = ''
-          # shellcheck disable=2016
-          timeout "''${2:-10}s" bash -c '
-            until kasa --alias plug "$1"; do
-              true
-            done
-          ' -- "$1"
-        '';
-      };
-
       # TODO: I shouldn't have to do this. Either nixpkgs should add the shell config
       # files or the tool itself should generate the files as part of its build script,
       # as direnv does[2]. zoxide includes autocompete in its build script, but not config.
@@ -211,6 +193,10 @@ let
       doCheck = false;
     });
   };
+
+  televisionOverlay = final: _: {
+    television = inputs.television.packages.${final.stdenv.hostPlatform.system}.default;
+  };
 in
 {
   config.allowUnfreePredicate = pkg: elem pkg.pname [ "vscode" ];
@@ -223,6 +209,7 @@ in
     nixpkgsMultiverseOverlay
     nushellOverlay
     nufmtOverlay
+    televisionOverlay
     myOverlay
   ];
 }

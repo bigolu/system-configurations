@@ -138,8 +138,13 @@
 
     nufmt = {
       url = "github:nushell/nufmt";
-      # TODO: Doesn't work with my nixpkgs
-      # inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # TODO: Remove this when a version after 0.15.9 is released
+    television = {
+      url = "github:alexpasmantier/television";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 

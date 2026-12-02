@@ -11,11 +11,30 @@ let
   inherit (pkgs)
     replaceVars
     linkFarm
-    speakerctl
     runCommand
+    writeShellApplication
     ;
   inherit (lib) getExe pipe;
+
   speakersRoot = myUtils.programConfigRoot + /speakers;
+
+  speakerctl = getExe (writeShellApplication rec {
+    name = "speakerctl";
+    meta.mainProgram = name;
+    runtimeInputs = with pkgs; [
+      bash
+      python3Packages.python-kasa
+      coreutils
+    ];
+    text = ''
+      # shellcheck disable=2016
+      timeout "''${2:-2}s" bash -c '
+        until kasa --alias plug "$1"; do
+          true
+        done
+      ' -- "$1"
+    '';
+  });
 in
 {
   "" =
@@ -29,7 +48,7 @@ in
             "lib/systemd/system/start-wake-target.service" = speakersLinuxRoot + /start-wake-target.service;
             "lib/systemd/system/wake.target" = speakersLinuxRoot + /wake.target;
             "lib/systemd/system/speakers.service" = replaceVars (speakersLinuxRoot + /speakers.service) {
-              speakerctl = getExe pkgs.speakerctl;
+              inherit speakerctl;
             };
           })
         ];
@@ -74,9 +93,8 @@ in
 
     home-manager.users.${primaryUser}.home.file = {
       ".hammerspoon/init.lua".source = replaceVars (speakersRoot + /mac-os/init.lua) {
-        speakerctl = getExe speakerctl;
+        inherit speakerctl;
       };
-
       ".hammerspoon/Spoons/EmmyLua.spoon/init.lua" = pins.emmylua;
     };
   };

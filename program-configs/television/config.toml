@@ -1,0 +1,29 @@
+typo_resistance = true
+
+[ui]
+orientation = "portrait"
+theme = "my-theme"
+
+[ui.input_bar]
+border_type = "rounded"
+
+[ui.results_panel]
+border_type = "rounded"
+
+[ui.preview_panel]
+border_type = "rounded"
+scrollbar = true
+
+[keybindings]
+"tab" = "select_next_entry"
+"shift-tab" = "select_prev_entry"
+"alt-enter" = "toggle_selection"
+"alt-shift-enter" = "toggle_selection_all"
+"ctrl-j" = "scroll_preview_down"
+"ctrl-k" = "scroll_preview_up"
+"ctrl-shift-j" = "scroll_preview_half_page_down"
+"ctrl-shift-k" = "scroll_preview_half_page_up"
+"ctrl-p" = "toggle_preview"
+"ctrl-o" = "toggle_layout"
+"ctrl-[" = "select_prev_history"
+"ctrl-]" = "select_next_history"

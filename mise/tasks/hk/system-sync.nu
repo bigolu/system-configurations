@@ -25,6 +25,7 @@ let sync_command = do {
     if $env.ASK? == 'true' {
       (
 				dix
+					diff
 					/nix/var/nix/profiles/system-manager-profiles/system-manager
 					(nix build --no-link --print-out-paths --file . $"outputs.systemConfigs.($config)")
 			)

@@ -18,10 +18,8 @@ For example:
   Granted, `fish` includes [a configuration file that emulates `path_helper`][fish-path-helper],
   but there is always the possibility that it falls out of sync with the original `path_helper`.
 
-- There's a
-  [warning on the `fish` site against using it as the login shell][fish-login-warning]
-  since it may cause issues with Linux distributions that depend on the login
-  shell being Bourne-compatible.
+- There's a [warning on the `fish` site against using it as the login shell][fish-login-warning]
+  since it may cause issues with Linux distributions that depend on the login shell being Bourne-compatible.
 
 Instead of changing the login shell,
 I made a configuration file for each of the login shells on the operating systems that I use.

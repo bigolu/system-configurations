@@ -33,12 +33,10 @@ and [nix-darwin][nix-darwin] configurations for my machines.
           https://github.com/nix-darwin/nix-darwin/issues/185
         -->
         - Shortcuts:
-          - Disable: "Select the previous input source" `ctrl+space`,
-            "Application windows" `ctrl+↓`
+          - Disable: "Select the previous input source" `ctrl+space`, "Application windows" `ctrl+↓`
 
-          - Change: "Mission Control → Move left/right a space" to `cmd+[` and
-            `cmd+]` respectively, "Mission Control" to `cmd+d`, "Mission Control
-            → Switch to Desktop 1-9" `cmd+[1-9]`
+          - Change: "Mission Control → Move left/right a space" to `cmd+[` and `cmd+]` respectively,
+            "Mission Control" to `cmd+d`, "Mission Control → Switch to Desktop 1-9" `cmd+[1-9]`
 
      2. Configure Hammerspoon
 

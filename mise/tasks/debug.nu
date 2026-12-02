@@ -16,7 +16,14 @@ def --wrapped main [...$args] {
 
     $env
     | columns
-    | where $it not-in [ PWD TERM ]
+    | where $it not-in [
+      PWD
+      TERM
+      # These can't be changed
+      CURRENT_FILE
+      FILE_PWD
+      config
+    ]
     | hide-env ...$in
 
     with-env { HOME: $temp_home } { ^$shell }

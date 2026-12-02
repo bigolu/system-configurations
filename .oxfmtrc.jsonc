@@ -1,0 +1,23 @@
+{
+  "overrides": [
+    {
+      "files": ["*.jsonc", ".vscode/*.json", "renovate.json"],
+      "options": {
+        // While there's no official specification for JSONC, there's a draft
+        // which states that some JSONC parsers may not have support for
+        // trailing commas[1]. To be safe, we won't use them. There's an open
+        // issue to stop adding trailing commas by default[2].
+        //
+        // [1]: https://jsonc.org/#:~:text=Trailing%20commas
+        // [2]: https://github.com/oxc-project/oxc/issues/29452
+        "trailingComma": "none"
+      }
+    }
+  ],
+  "associations": [
+    {
+      "files": [".vscode/*.json", "renovate.json"],
+      "language": "jsonc"
+    }
+  ]
+}

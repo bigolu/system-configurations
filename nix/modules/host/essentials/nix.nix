@@ -12,9 +12,16 @@ let
 
       programs.nix-index.enableNushellIntegration = false;
 
-      fileWrapper.xdg.configFile = {
-        "nix/repl-overlay.nix".source = "nix/repl-overlay.nix";
-        "nix/nix.conf".source = "nix/nix.conf";
+      fileWrapper.xdg = {
+        configFile = {
+          "nix/repl-overlay.nix".source = "nix/repl-overlay.nix";
+          "nix/nix.conf".source = "nix/nix.conf";
+        };
+
+        executable."nix" = {
+          source = "nix/bin";
+          recursive = true;
+        };
       };
 
       nix.registry.nixpkgs.flake = inputs.nixpkgs;

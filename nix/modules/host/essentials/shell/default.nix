@@ -9,20 +9,11 @@
   homeManager =
     let
       inherit (lib) optionals optionalAttrs getExe;
-      inherit (pkgs) runCommand buildEnv;
+      inherit (pkgs) runCommand;
       inherit (myUtils) programConfigRoot;
       inherit (pkgs.stdenv.hostPlatform) isLinux isDarwin;
 
       configDir = if isLinux then ".config" else "Library/Application Support";
-
-      fzfWithoutShellConfig = buildEnv {
-        name = "fzf-without-shell-config";
-        paths = [ pkgs.fzf ];
-        pathsToLink = [
-          "/bin"
-          "/share/man"
-        ];
-      };
     in
     {
       imports = [
@@ -40,8 +31,7 @@
       programs.nushell = {
         enable = true;
         plugins = with pkgs.nushellPlugins; [
-          # TODO: It's broken
-          # formats
+          formats
           gstat
         ];
       };
@@ -70,7 +60,6 @@
           fd
           file
           fishMinimal
-          fzfWithoutShellConfig
           gnutar
           gzip
           less
@@ -80,6 +69,7 @@
           ripgrep-all
           rsync
           tealdeer
+          television
           timg
           viddy
           zoxide
@@ -107,21 +97,14 @@
             "ripgrep/ripgreprc".source = "ripgrep/ripgreprc";
             "broot".source = "broot";
             "bat".source = "bat";
-            "fzf/default-opts.txt".source = "fzf/default-opts.txt";
             "tealdeer/config.toml".source = "tealdeer/config.toml";
             "nushell/autoload".source = "nushell/autoload";
+            television = {
+              recursive = true;
+              source = "television";
+            };
           }
           // optionalAttrs isLinux { "isd/config.yaml".source = "isd/config.yaml"; };
-
-          # fzf will fail if the history file's directory doesn't exist.
-          #
-          # I could use systemd-tmpfile, but that wouldn't work in the portable shell.
-          dataFile."fzf/keep".source = pkgs.emptyFile;
-
-          executable."fzf" = {
-            source = "fzf/bin";
-            recursive = true;
-          };
         };
 
         home.file = {
