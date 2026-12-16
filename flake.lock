@@ -593,11 +593,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1782402438,
-        "narHash": "sha256-7OPd+ThRCQSe5YD3lYVY1Em29rc4lcoVe7ummSEDUV0=",
+        "lastModified": 1797442838,
+        "narHash": "sha256-ibrOqZZN5nSGpp1ucVqpAc5wCWG6dMwccNbUCpM9TCU=",
         "owner": "bigolu",
         "repo": "nix-scene",
-        "rev": "b1264f65ed01ca462b60bff93b0cd41b381e6505",
+        "rev": "afbf781d52ebbfb5b976faff1405b77720f33add",
         "type": "github"
       },
       "original": {
