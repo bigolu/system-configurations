@@ -132,7 +132,7 @@
     };
 
     nushell = {
-      url = "github:nushell/nushell?dir=scripts/nix";
+      url = "github:nushell/nushell";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

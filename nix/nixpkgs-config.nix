@@ -181,13 +181,6 @@ let
       inputs.nixpkgs-multiverse.legacyPackages.${final.stdenv.hostPlatform.system}.fast.versions;
   };
 
-  nushellOverlay = final: _: {
-    nushell = inputs.nushell.packages.${final.stdenv.hostPlatform.system}.default.overrideAttrs (_old: {
-      doCheck = false;
-    });
-    nushellPlugins = inputs.nushell.legacyPackages.${final.stdenv.hostPlatform.system}.nushellPlugins;
-  };
-
   nufmtOverlay = final: _: {
     nufmt = inputs.nufmt.packages.${final.stdenv.hostPlatform.system}.default.overrideAttrs (_old: {
       doCheck = false;
@@ -205,9 +198,9 @@ in
     inputs.git-auto-sync.overlays.default
     inputs.git-auto-check.overlays.default
     inputs.nix-scene.overlays.default
+    inputs.nushell.overlays.default
     llmAgentsOverlay
     nixpkgsMultiverseOverlay
-    nushellOverlay
     nufmtOverlay
     televisionOverlay
     myOverlay

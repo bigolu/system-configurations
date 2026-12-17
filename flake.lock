@@ -696,16 +696,14 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "dir": "scripts/nix",
-        "lastModified": 1797269469,
-        "narHash": "sha256-n0nplM1tygqmSUhndlzhj+B5DVczAr8mjGq/Yp8NKGs=",
+        "lastModified": 1797518316,
+        "narHash": "sha256-rcGwLuqD6nStpOmBGaFpP18XFmrZxbr2Iu5pHq4Ubq4=",
         "owner": "nushell",
         "repo": "nushell",
-        "rev": "b96175df4024ca09d3b5b010a676edbda84096b5",
+        "rev": "c4de9b5d9785b634edd9f98b2a4e0dcb00c8fb5d",
         "type": "github"
       },
       "original": {
-        "dir": "scripts/nix",
         "owner": "nushell",
         "repo": "nushell",
         "type": "github"
@@ -772,11 +770,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795253373,
-        "narHash": "sha256-Vg6Sg8gJCDG9qpVEdOZX+72Z50MLwdnwtfZ8FNBwiYI=",
+        "lastModified": 1797495327,
+        "narHash": "sha256-iaVY4RPGul5aSYu0UtdPH+7OBt6kWplOWlSSPeeyqc0=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "52db20539ec0ba063479d66092992d9efcf456ff",
+        "rev": "d7247da512f137bc56f529511a0fea50ec0b37b3",
         "type": "github"
       },
       "original": {
