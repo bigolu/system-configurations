@@ -218,7 +218,6 @@ module bigolu-widgets {
         --preview-command $"
           let proc = ps --long | where $it.pid == {split:\\t:1}
           print \($proc | transpose field value | where $it.field != environment)
-          print \($proc.0?.environment? | table --expand)
 
           (
             if $nu.os-info.name == linux {
@@ -233,6 +232,8 @@ module bigolu-widgets {
               '
             }
           )
+
+          print \($proc.0?.environment? | table --expand)
         "
     )
     | from tsv --noheaders
